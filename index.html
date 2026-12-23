@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reseller Radar UK</title>
+<meta name="claude:search" content="A prototype deal finder for UK resellers, using made-up sample products. Filter deals by profit, return and category, or enter a real item’s prices to work out profit after fees and postage.">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--ink:#14233b;--mute:#566377;--line:#cfd8e3;--go:#08704a;--stop:#a52a35;--tag:#ffd84d;box-sizing:border-box;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1726;--card:#19243a;--ink:#eef3fa;--mute:#a7b4c9;--line:#34425c;--go:#55d6a1;--stop:#ff8f98;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1726;--card:#19243a;--ink:#eef3fa;--mute:#a7b4c9;--line:#34425c;--go:#55d6a1;--stop:#ff8f98;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:16px}
+h1{margin:0;font-size:1.7rem}h2{font-size:1.15rem;margin:0 0 6px}p{margin:4px 0;color:var(--mute)}
+input,select{width:100%;padding:10px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px}
+label{display:block;font-size:.85rem;color:var(--mute)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+article,section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0}
+.top{display:flex;gap:10px;align-items:center}.pic{font-size:2.2rem}
+.tag{margin-left:auto;background:var(--tag);color:#14233b;font-weight:800;font-size:1.25rem;padding:4px 10px;border-radius:4px;white-space:nowrap}
+a{color:inherit;display:inline-block;margin:6px 14px 0 0;font-weight:600}
+.go{color:var(--go);font-weight:700}.stop{color:var(--stop);font-weight:700}
+</style></head><body><main>
+<h1>Reseller Radar UK</h1>
+<p><strong>Sample data only.</strong> These products and prices are made up to test the app.</p>
+<div class="g">
+<label>Search<input id="q"></label>
+<label>Category<select id="cat"></select></label>
+<label>Minimum profit £<input id="mp" type="number" inputmode="decimal" value="15"></label>
+<label>Minimum ROI %<input id="mr" type="number" inputmode="decimal" value="25"></label>
+</div>
+<details><summary>Fee settings</summary>
+<p>For a business seller. These are rough placeholders, so check the rate for your category.</p>
+<div class="g"><label>Fee %<input id="fp" type="number" inputmode="decimal" value="15"></label>
+<label>Fixed fee per sale £<input id="ff" type="number" inputmode="decimal" value="0.40"></label></div></details>
+<div id="list"></div>
+<section><h2>Check a real item</h2>
+<div class="g"><label>Buy price £<input id="cb" type="number" inputmode="decimal"></label>
+<label>Postage and packing £<input id="cp" type="number" inputmode="decimal" value="4"></label></div>
+<label>Sold prices you’ve seen on eBay, separated by spaces<input id="cs" inputmode="text" placeholder="for example: 42 45 39.50"></label>
+<p id="out" aria-live="polite">Enter a buy price and at least three sold prices.</p></section>
+</main><script>
+const D=[
+["🧱","Sample brick castle set","LEGO","Smyths",35,72,6,14,"https://www.smythstoys.com/uk/en-gb"],
+["🎧","Sample wireless headphones","Electronics","Currys",40,78,4,22,"https://www.currys.co.uk"],
+["🎮","Sample game controller","Gaming","Argos",22,45,3.5,30,"https://www.argos.co.uk"],
+["👟","Sample running trainers","Trainers","Very",30,68,5,9,"https://www.very.co.uk"],
+["🔧","Sample cordless drill","Tools","Tesco",45,85,7,11,"https://www.tesco.com"],
+["🧸","Sample talking toy","Toys","Boots",18,28,4,5,"https://www.boots.com"],
+["☕","Sample coffee machine","Appliances","John Lewis",55,105,9,7,"https://www.johnlewis.com"],
+["🎮","Sample game controller","Gaming","Amazon",26,45,3.5,30,"https://www.amazon.co.uk"]];
+const $=i=>document.getElementById(i),n=i=>parseFloat($(i).value)||0,gbp=v=>(v<0?"−£":"£")+Math.abs(v).toFixed(2);
+const calc=(buy,sale,post)=>{const fee=sale*n("fp")/100+n("ff"),p=sale-fee-post-buy;return{fee,p,roi:buy>0?p/buy*100:0}};
+["All",...new Set(D.map(d=>d[2]))].forEach(c=>$("cat").add(new Option(c)));
+function draw(){
+ const best={};D.forEach(d=>{if(!best[d[1]]||d[4]<best[d[1]][4])best[d[1]]=d});
+ const q=$("q").value.toLowerCase();
+ const r=Object.values(best).map(d=>({d,...calc(d[4],d[5],d[6])})).filter(x=>x.p>=n("mp")&&x.roi>=n("mr")&&($("cat").value=="All"||x.d[2]==$("cat").value)&&(x.d[1]+x.d[3]).toLowerCase().includes(q)).sort((a,b)=>b.p-a.p);
+ $("list").innerHTML=r.map(({d,fee,p,roi})=>`<article><div class="top"><span class="pic">${d[0]}</span><div><h2>${d[1]}</h2><p>${d[3]}, ${d[2]}</p></div><span class="tag">+${gbp(p)}</span></div>
+<p>Buy ${gbp(d[4])}, sell ${gbp(d[5])}, fees ${gbp(fee)}, postage ${gbp(d[6])}</p><p><span class="go">ROI ${roi.toFixed(0)}%</span>. ${d[7]} sample sales in 30 days.</p>
+<a href="${d[8]}" target="_blank" rel="noopener">Visit ${d[3]}</a></article>`).join("")||"<section>No deals match. Lower a minimum or clear the search.</section>";
+}
+function check(){
+ const s=$("cs").value.split(/[\s,;£]+/).map(Number).filter(v=>v>0).sort((a,b)=>a-b),b=n("cb");
+ if(!b||s.length<3){$("out").textContent="Enter a buy price and at least three sold prices.";return}
+ const m=(s[Math.floor((s.length-1)/2)]+s[Math.floor(s.length/2)])/2,x=calc(b,m,n("cp")),ok=x.p>=n("mp")&&x.roi>=n("mr");
+ $("out").innerHTML=`<span class="${ok?"go":"stop"}">${ok?"Meets your minimums":"Below your minimums"}</span><br>Middle sold price ${gbp(m)}, fees ${gbp(x.fee)}<br>Profit ${gbp(x.p)}, ROI ${x.roi.toFixed(0)}%`;
+}
+document.addEventListener("input",()=>{draw();check()});draw();check();
+</script></body></html>
